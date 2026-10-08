@@ -18,3 +18,9 @@ i oznaczanie nowych tez do zbioru walidacyjnego (zapis w przeglądarce, eksport 
 podobieństwo słów (BM25); podobieństwo znaczeniowe (BGE-M3, MMLW, hybrydowe) – po uruchomieniu
 `./uruchom_wyszukiwarke.sh` na własnym komputerze. Dane: tezy wydobyte i potwierdzone przez Gemmę 4 31B (vLLM).
 Generowana przez `aplikacja/zbuduj_dane.py`.
+
+## Wyszukiwarka – wersja 2 (praca na orzeczeniu)
+
+`przegladarka2/index.html` – środek strony pokazuje wyłącznie treść orzeczenia, a opracowanie modelu (tezy, struktura sprawy,
+tematy) jest w prawym panelu z etykietą pochodzenia i odnośnikiem do frazy w orzeczeniu. Panel ma tryb przeglądania i tryb
+pracy (oceny, notatki, teczka sprawy). Artykuły i sygnatury w treści orzeczenia są klikalne.

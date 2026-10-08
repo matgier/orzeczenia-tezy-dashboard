@@ -579,6 +579,23 @@ a.tg-syg{text-decoration-color:var(--ink-faint)}
 
 .lista-zwin{display:none; margin-bottom:8px}
 .uklad.z-orz.lista-rozw .lista-zwin{display:inline-flex}
+
+/* panel pojawia się dopiero po kliknięciu elementu */
+.uklad.z-orz,.uklad.z-orz.lista-rozw{grid-template-columns:52px minmax(0,1fr)}
+.uklad.z-orz.lista-rozw{grid-template-columns:minmax(280px,340px) minmax(0,1fr)}
+.uklad.z-orz.pn-otw{grid-template-columns:52px minmax(0,1fr) minmax(340px,430px)}
+.uklad.z-orz.pn-otw.lista-rozw{grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(340px,430px)}
+.pn-gora{position:relative}
+.pn-tryb{margin-right:40px}
+.pn-zamknij{position:absolute; right:10px; top:10px; padding:4px 9px}
+.pn-skroty{display:flex; gap:6px; align-items:center; flex-wrap:wrap}
+.pn-skroty .przycisk[aria-pressed="true"]{background:var(--accent); color:#fff; border-color:var(--accent)}
+@media (max-width:1150px){ .uklad.z-orz.pn-otw,.uklad.z-orz.pn-otw.lista-rozw{grid-template-columns:52px minmax(0,1fr)} }
+@media (max-width:900px){ .uklad.z-orz.pn-otw,.uklad.z-orz.pn-otw.lista-rozw,.uklad.z-orz,.uklad.z-orz.lista-rozw{grid-template-columns:1fr} }
+
+.tryb-mini{display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; margin-right:6px}
+.tryb-mini button{border:0; background:var(--surface-2); padding:4px 10px; font-weight:700; font-size:.8rem; cursor:pointer; color:var(--ink-dim)}
+.tryb-mini button[aria-checked="true"]{background:var(--accent); color:#fff}
 </style>
 </head>
 <body>
@@ -655,6 +672,7 @@ a.tg-syg{text-decoration-color:var(--ink-faint)}
     <!-- PANEL: tryb przeglądania (domyślnie) i tryb roboczy; zakładki Tezy, Element, Struktura, Notatki -->
     <aside class="panel-kol" id="panel" aria-label="Panel orzeczenia" hidden>
       <div class="pn-gora">
+        <button class="przycisk maly pn-zamknij" id="pn-zamknij" aria-label="Zamknij panel" title="Zamknij panel">✕</button>
         <div class="pn-tryb" role="radiogroup" aria-label="Tryb panelu">
           <button data-trybp="przegladanie" role="radio">Przeglądanie</button>
           <button data-trybp="praca" role="radio">Praca</button>
@@ -1214,7 +1232,7 @@ function rysujListe(){
   if(S.tryb==='sytuacja' && !S.q){ el.innerHTML=''; LISTA_IDS=[]; lic.textContent='Opisz stan faktyczny – wyszukiwarka znajdzie orzeczenia o podobnych faktach i pokaże ich tezy.'; return; }
   var w=posortowane(WYNIKI.filter(function(x){ return pasuje(x.o); })), zap=TRYBY[S.tryb].pod && S.q;
   LISTA_IDS=w.slice(0,200).map(function(x){ return x.o.id; });
-  var nw=document.getElementById('orz-nawig'); if(nw && S.o) nw.innerHTML=sciezkaHTML()+wynikiHTML(S.o); if(S.o) ustawPasekListy();
+  var nw=document.getElementById('orz-nawig'); if(nw && S.o) nw.innerHTML=nawigacjaHTML(S.o); if(S.o) ustawPasekListy();
   var ukryte=WYNIKI.length-w.length;
   lic.innerHTML='<b>'+w.length+'</b> '+odm(w.length,'orzeczenie','orzeczenia','orzeczeń')+(ukryte?' <span class="info">(pominięto '+ukryte+' – '+(F.zTezami&&!['sad','typ','od','do','sedzia','haslo'].some(function(k){ return F[k]; })?'bez tez; zmień w Filtrach':'przez filtry')+')</span>':'')+
     ' · <span class="info" title="Znaczenie orzeczenia: tezy powtórzone w innych orzeczeniach (każda ×2) + liczba orzeczeń w zbiorze, które je powołują">'+(zap&&S.sort==='wynik'?'kolejność: trafność + znaczenie orzeczenia':S.sort==='data'?'od najnowszych':zap&&S.sort==='trafnosc'?'kolejność: trafność':'kolejność: znaczenie orzeczenia')+'</span>';
@@ -1358,7 +1376,7 @@ function mojeHTML(o){
 /* ścieżka przejść: orzeczenie otwarte z listy wyników zaczyna ścieżkę, a otwarte linkiem z treści orzeczenia
    (ta sama teza także w…, powołane orzeczenia, powołują je) dopisuje się do niej; powrót do orzeczenia ze ścieżki
    (przycisk, link albo „wstecz” w przeglądarce) skraca ją do tego miejsca. Każdy krok pamięta ostatnio wybraną tezę. */
-var SCIEZKA=[], zLinku=false, AKT_T='';
+var SCIEZKA=[], zLinku=false, AKT_T='', OSTATNIE_ORZ='';   /* OSTATNIE_ORZ: przerysowanie tego samego orzeczenia nie zamyka panelu */
 document.getElementById('orzeczenie').addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('a[href^="#"]'); if(a && !a.hasAttribute('data-lista') && /[#&]o=/.test(a.getAttribute('href'))) zLinku=true; },true);
 function aktualizujSciezke(id){
@@ -1390,12 +1408,12 @@ function wynikiHTML(id){
 function pokazOrz(id,tid){
   var el=document.getElementById('orzeczenie'), o=ORZ[id];
   document.querySelector('.uklad').classList.toggle('z-orz',!!o);
-  if(!o){ el.innerHTML='<div class="pusto-duze">Wybierz orzeczenie z listy, aby zobaczyć jego treść, metrykę i tezy.</div>'; el.dataset.o=''; SCIEZKA=[]; rysujPanel(null); ustawPasekListy(); return; }
+  if(!o){ el.innerHTML='<div class="pusto-duze">Wybierz orzeczenie z listy, aby zobaczyć jego treść, metrykę i tezy.</div>'; el.dataset.o=''; SCIEZKA=[]; OSTATNIE_ORZ=''; rysujPanel(null); ustawPasekListy(); return; }
   var klucz=id+(S.gdzie==='tekst'&&S.q?'|'+S.q:'');
   if(el.dataset.o===klucz) zLinku=false;
   if(el.dataset.o!==klucz){
     var pw=o.tezy_powtorzone||0, pl=(o.powolujace||[]).length;
-    if((el.dataset.o||'').split('|')[0]!==id){ aktualizujSciezke(id); AKT_T=''; PN.elem=null; if(PN.zak==='element') PN.zak='tezy'; }
+    if(OSTATNIE_ORZ!==id){ OSTATNIE_ORZ=id; aktualizujSciezke(id); AKT_T=''; PN.elem=null; PN.otwarty=false; if(PN.zak==='element') PN.zak='tezy'; if(tid && TEZ[tid] && TEZ[tid].orzeczenie===id){ PN.elem={typ:'teza', id:tid}; PN.zak='element'; PN.otwarty=true; } }
     el.innerHTML='<div class="orz-nawig" id="orz-nawig"></div><button class="przycisk wstecz" id="do-listy">← Wyniki</button>'+
       '<div class="zr-zrodlo-kol"><div class="zr-pas"><b>TREŚĆ ORZECZENIA</b> · źródło: '+(o.saos_id?'SAOS (oryginał)':'arkusz źródłowy')+' · bez ingerencji modelu</div>'+
       '<header class="orz-gl"><h2>'+esc(o.sygnatura)+'</h2><p class="orz-meta">'+esc(typOrz(o))+' · '+esc(o.sad||'')+(o.data?' · '+data(o.data):'')+'</p>'+
@@ -1415,7 +1433,7 @@ function pokazOrz(id,tid){
       var m=e.target.closest('mark[data-t]'); if(m){ aktywuj(m.dataset.t,null); if(TEZ[m.dataset.t]) otworzElement({typ:'teza', id:m.dataset.t}); } });
     el.querySelectorAll('[data-cytat]').forEach(function(b){ b.onclick=function(){ pokazCytat(b.dataset.cytat); }; });
   }
-  document.getElementById('orz-nawig').innerHTML=sciezkaHTML()+wynikiHTML(id);
+  document.getElementById('orz-nawig').innerHTML=nawigacjaHTML(id);
   rysujPanel(o); ustawPasekListy();
   if(tid) setTimeout(function(){ aktywuj(tid,'tekst'); },30); else if(el.dataset.przewin!==id){ el.dataset.przewin=id; el.scrollTop=0; if(window.innerWidth<900) el.scrollIntoView(); }
 }
@@ -2027,14 +2045,14 @@ function rysujRelacje(){
     LISTA_IDS=r.orz.map(function(x){ return x.o.id; });
     el.innerHTML=r.orz.map(function(x){ return kartaOrz(x,false); }).join('')||'<li class="pusto">Brak.</li>';
   }
-  var nw=document.getElementById('orz-nawig'); if(nw && S.o) nw.innerHTML=sciezkaHTML()+wynikiHTML(S.o); if(S.o) ustawPasekListy();
+  var nw=document.getElementById('orz-nawig'); if(nw && S.o) nw.innerHTML=nawigacjaHTML(S.o); if(S.o) ustawPasekListy();
 }
 
 /* ---------- wersja 2: panel orzeczenia (tryb przeglądania / tryb roboczy, zakładki) ----------
    Środek strony pokazuje wyłącznie źródło (metryka SAOS, tekst orzeczenia). Wszystko, co opracował model albo wyliczył
    algorytm, jest w panelu z prawej -- każdy blok ma etykietę pochodzenia (ŹRÓDŁO / MODEL / WYLICZONE). */
 var KLUCZ_TRYB='orzeczenia-tezy:v2:tryb';
-var PN={zak:'tezy', tryb:'przegladanie', elem:null};
+var PN={zak:'tezy', tryb:'przegladanie', elem:null, otwarty:false};   /* panel pojawia się dopiero po kliknięciu elementu */
 try{ if(localStorage.getItem(KLUCZ_TRYB)==='praca') PN.tryb='praca'; }catch(e){}
 
 /* etykiety pochodzenia -- jedna konwencja w całym panelu */
@@ -2053,14 +2071,36 @@ function ustawTrybPanelu(t){
   document.body.classList.toggle('tryb-praca',t==='praca');
   document.querySelectorAll('[data-trybp]').forEach(function(b){ b.setAttribute('aria-checked',String(b.dataset.trybp===t)); });
   if(t!=='praca' && PN.zak==='notatki') PN.zak='tezy';
-  var o=ORZ[S.o]; if(o){ odswiezTekst(o); rysujPanel(o); }
+  var o=ORZ[S.o]; if(o){ odswiezTekst(o); rysujPanel(o); odswiezNawigacje(); }
 }
 document.querySelectorAll('[data-trybp]').forEach(function(b){ b.onclick=function(){ ustawTrybPanelu(b.dataset.trybp); }; });
 document.querySelectorAll('[data-zak]').forEach(function(b){ b.onclick=function(){ PN.zak=b.dataset.zak; var o=ORZ[S.o]; if(o) rysujPanel(o); }; });
+/* otwieranie i zamykanie panelu */
+function otworzPanel(zak){ PN.zak=zak||PN.zak; PN.otwarty=true; var o=ORZ[S.o]; if(o){ rysujPanel(o); odswiezNawigacje(); } }
+function zamknijPanel(){ PN.otwarty=false; var o=ORZ[S.o]; if(o){ rysujPanel(o); } document.querySelectorAll('#dok .akt').forEach(function(x){ x.classList.remove('akt'); }); }
+document.getElementById('pn-zamknij').onclick=zamknijPanel;
+/* pasek nad orzeczeniem: ścieżka, wyniki i przyciski otwierające panel */
+function nawigacjaHTML(id){
+  var o=ORZ[id]; if(!o) return sciezkaHTML()+wynikiHTML(id);
+  var akt=function(z){ return PN.otwarty&&PN.zak===z?' aria-pressed="true"':' aria-pressed="false"'; };
+  return sciezkaHTML()+'<div class="pn-skroty" role="group" aria-label="Tryb i panel">'+
+    '<span class="tryb-mini" role="radiogroup" aria-label="Tryb"><button data-trybp-mini="przegladanie" aria-checked="'+(PN.tryb!=='praca')+'">Przeglądanie</button><button data-trybp-mini="praca" aria-checked="'+(PN.tryb==='praca')+'">Praca</button></span>'+
+    '<span class="info">Panel:</span>'+
+    '<button class="przycisk maly" data-otworz-zak="tezy"'+akt('tezy')+'>Tezy ('+o.tezy.length+')</button>'+
+    '<button class="przycisk maly" data-otworz-zak="struktura"'+akt('struktura')+'>Struktura sprawy</button>'+
+    '<button class="przycisk maly tylko-praca" data-otworz-zak="notatki"'+akt('notatki')+'>Notatki'+(maNotatki(id)?' •':'')+'</button></div>'+wynikiHTML(id);
+}
+function odswiezNawigacje(){ var nw=document.getElementById('orz-nawig'); if(nw && S.o) nw.innerHTML=nawigacjaHTML(S.o); }
+document.getElementById('orzeczenie').addEventListener('click',function(e){
+  var t=e.target.closest&&e.target.closest('[data-trybp-mini]'); if(t){ ustawTrybPanelu(t.dataset.trybpMini); return; }
+  var b=e.target.closest&&e.target.closest('[data-otworz-zak]'); if(!b) return;
+  if(PN.otwarty && PN.zak===b.dataset.otworzZak) zamknijPanel(); else otworzPanel(b.dataset.otworzZak);
+});
 
 function rysujPanel(o){
   var pn=document.getElementById('panel'), el=document.getElementById('pn-tresc');
-  pn.hidden=!o; if(!o) return;
+  pn.hidden=!o||!PN.otwarty; document.querySelector('.uklad').classList.toggle('pn-otw',!!o&&PN.otwarty);
+  if(!o||!PN.otwarty){ odswiezNawigacje(); return; }
   document.querySelectorAll('[data-zak]').forEach(function(b){ b.setAttribute('aria-selected',String(b.dataset.zak===PN.zak)); });
   if(PN.zak==='tezy'){ el.innerHTML='<div id="tezy-kol"></div>'; rysujTezy(o); }
   else if(PN.zak==='element') el.innerHTML=elementHTML(o);
@@ -2069,7 +2109,7 @@ function rysujPanel(o){
   podlaczPanel(o);
 }
 /* przełączenie na zakładkę Element: {typ:'teza'|'art'|'orz'|'syg', id} */
-function otworzElement(e){ PN.elem=e; PN.zak='element'; var o=ORZ[S.o]; if(o){ rysujPanel(o); document.getElementById('pn-tresc').scrollTop=0; } }
+function otworzElement(e){ PN.elem=e; PN.zak='element'; PN.otwarty=true; var o=ORZ[S.o]; if(o){ rysujPanel(o); odswiezNawigacje(); document.getElementById('pn-tresc').scrollTop=0; } }
 
 function elementHTML(o){
   var e=PN.elem;

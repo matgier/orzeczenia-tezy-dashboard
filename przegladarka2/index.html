@@ -1341,7 +1341,7 @@ function tezaHTML(o,tid,i){
   var t=TEZ[tid], oc=ocena(tid), npod=(t.podobne||[]).length;
   return '<li class="teza zr-model-k'+(oc?' oc-'+oc.decyzja:'')+'" data-t="'+tid+'" id="teza-'+tid+'"><div class="t-gora"><button class="t-nr" data-skocz="'+tid+'" title="Pokaż w tekście orzeczenia">Teza '+(i+1)+' ↗</button>'+
       (t.temat_llm?'<span class="t-tem" title="Temat tezy wygenerowany przez model językowy">'+esc(t.temat_llm)+'</span>':'')+'</div>'+
-    '<p class="t-tekst">'+esc(t.tekst)+'</p>'+
+    '<p class="t-tekst">'+tagujNapis(t.tekst,o.id)+'</p>'+
     (t.przepisy.length?'<div class="tagi">'+t.przepisy.map(function(p){ return tagPrz(p,o.id); }).join('')+'</div>':'')+
     '<p class="t-wiecej"><button class="link-btn" data-elem="teza|'+tid+'">Szczegóły, uzasadnienie walidatora'+(npod?' i '+npod+' '+odm(npod,'teza podobna','tezy podobne','tez podobnych'):'')+' →</button>'+
       (t.takze.length?' <span class="odz pw">ta sama teza w '+t.takze.length+' '+odm(t.takze.length,'innym','innych','innych')+'</span>':'')+'</p>'+
@@ -1640,20 +1640,20 @@ function strukturaHTML(o){
   var s=o.struktura; if(!s) return '';
   var zag=(s.zagadnienia||[]).map(function(z,i){
     return '<section class="st-zag"><h4>Zagadnienie '+(i+1)+'</h4><ol class="st-lancuch">'+
-      '<li><span class="st-et">Problem</span><p>'+esc(z.problem)+'</p></li>'+
-      '<li><span class="st-et">Reguła</span><p>'+esc(z.regula)+'</p>'+('regula_cytat' in z?doTekstu(z.regula_cytat,z.regula_cytat_w_tekscie):'')+((z.przepisy||[]).length?'<div class="tagi">'+z.przepisy.map(function(p){ return tagPrz(p,o.id); }).join('')+'</div>':'')+'</li>'+
+      '<li><span class="st-et">Problem</span><p>'+tagujNapis(z.problem,o.id)+'</p></li>'+
+      '<li><span class="st-et">Reguła</span><p>'+tagujNapis(z.regula,o.id)+'</p>'+('regula_cytat' in z?doTekstu(z.regula_cytat,z.regula_cytat_w_tekscie):'')+((z.przepisy||[]).length?'<div class="tagi">'+z.przepisy.map(function(p){ return tagPrz(p,o.id); }).join('')+'</div>':'')+'</li>'+
       '<li><span class="st-et">Przesłanki i zastosowanie do faktów</span>'+((z.przeslanki||[]).length?'<ul class="st-przes">'+z.przeslanki.map(function(p){
         return '<li><div class="st-pgl"><b>'+esc(p.przeslanka)+'</b><span class="sp '+(SPELN[p.spelnienie]||'nb')+'">'+esc(p.spelnienie)+'</span></div>'+
-          '<p>'+esc(p.zastosowanie)+'</p>'+(p.cytat?'<button class="st-cyt'+(p.cytat_w_tekscie?'':' brak')+'"'+(p.cytat_w_tekscie?' data-cytat=':' data-x=')+'"'+esc(p.cytat)+'" title="'+(p.cytat_w_tekscie?'Pokaż ten fragment w tekście orzeczenia':'Tego cytatu nie znaleziono dosłownie w tekście – model mógł go sparafrazować')+'">'+
+          '<p>'+tagujNapis(p.zastosowanie,o.id)+'</p>'+(p.cytat?'<button class="st-cyt'+(p.cytat_w_tekscie?'':' brak')+'"'+(p.cytat_w_tekscie?' data-cytat=':' data-x=')+'"'+esc(p.cytat)+'" title="'+(p.cytat_w_tekscie?'Pokaż ten fragment w tekście orzeczenia':'Tego cytatu nie znaleziono dosłownie w tekście – model mógł go sparafrazować')+'">'+
           (p.cytat_w_tekscie?'✓ ':'⚠ ')+'„'+esc(krotko(p.cytat,220))+'”</button>':'')+'</li>'; }).join('')+'</ul>':'<p class="info">brak przesłanek w uzasadnieniu</p>')+'</li>'+
-      '<li><span class="st-et">Wniosek</span><p>'+esc(z.wniosek)+'</p>'+('wniosek_cytat' in z?doTekstu(z.wniosek_cytat,z.wniosek_cytat_w_tekscie):'')+'</li></ol></section>'; }).join('');
+      '<li><span class="st-et">Wniosek</span><p>'+tagujNapis(z.wniosek,o.id)+'</p>'+('wniosek_cytat' in z?doTekstu(z.wniosek_cytat,z.wniosek_cytat_w_tekscie):'')+'</li></ol></section>'; }).join('');
   var n=0, ok=0; (s.zagadnienia||[]).forEach(function(z){ (z.przeslanki||[]).forEach(function(p){ n++; if(p.cytat_w_tekscie) ok++; }); });
   return '<section class="zr zr-model struktura"><div class="zr-et"><b>MODEL</b> · struktura sprawy · Gemma 4 31B · wymaga weryfikacji</div>'+
     '<p class="st-info">Wygenerowana przez model językowy ('+esc(s.model||'')+') na podstawie uzasadnienia. Cytaty sprawdzone w tekście: '+ok+' z '+n+' (✓ – jest w tekście, kliknij, aby pokazać; ⚠ – nie znaleziono dosłownie).</p>'+
-    '<div class="st-problem"><span class="st-et">Problem prawny</span><p>'+esc(s.problem_prawny)+'</p>'+(s.schemat>1?doTekstu(s.problem_cytat,s.problem_cytat_w_tekscie):'')+'</div>'+
-    ((s.fakty_kluczowe||[]).length?'<div class="st-fakty"><span class="st-et">Fakty kluczowe</span><ul>'+s.fakty_kluczowe.map(function(f,i){ var c=(s.fakty_cytaty||[])[i]; return '<li>'+esc(f)+(c?' '+doTekstu(c.cytat,c.w_tekscie):'')+'</li>'; }).join('')+'</ul></div>':'')+
+    '<div class="st-problem"><span class="st-et">Problem prawny</span><p>'+tagujNapis(s.problem_prawny,o.id)+'</p>'+(s.schemat>1?doTekstu(s.problem_cytat,s.problem_cytat_w_tekscie):'')+'</div>'+
+    ((s.fakty_kluczowe||[]).length?'<div class="st-fakty"><span class="st-et">Fakty kluczowe</span><ul>'+s.fakty_kluczowe.map(function(f,i){ var c=(s.fakty_cytaty||[])[i]; return '<li>'+tagujNapis(f,o.id)+(c?' '+doTekstu(c.cytat,c.w_tekscie):'')+'</li>'; }).join('')+'</ul></div>':'')+
     zag+
-    ((s.argumenty||[]).length?'<div class="st-arg"><span class="st-et">Argumenty stron i ocena sądu</span><ul>'+s.argumenty.map(function(a){ return '<li><b>'+esc(a.strona)+':</b> '+esc(a.argument)+' <span class="sp '+(OCENA_ARG[a.ocena_sadu]||'nb')+'">'+esc(a.ocena_sadu)+'</span>'+('cytat' in a?' '+doTekstu(a.cytat,a.cytat_w_tekscie):'')+'</li>'; }).join('')+'</ul></div>':'')+
+    ((s.argumenty||[]).length?'<div class="st-arg"><span class="st-et">Argumenty stron i ocena sądu</span><ul>'+s.argumenty.map(function(a){ return '<li><b>'+esc(a.strona)+':</b> '+tagujNapis(a.argument,o.id)+' <span class="sp '+(OCENA_ARG[a.ocena_sadu]||'nb')+'">'+esc(a.ocena_sadu)+'</span>'+('cytat' in a?' '+doTekstu(a.cytat,a.cytat_w_tekscie):'')+'</li>'; }).join('')+'</ul></div>':'')+
     (s.rozstrzygniecie?'<div class="st-roz"><span class="st-et">Rozstrzygnięcie</span><p><b>'+esc(s.rozstrzygniecie.wynik)+'</b>'+(s.rozstrzygniecie.opis?' – '+esc(s.rozstrzygniecie.opis):'')+'</p>'+('cytat' in s.rozstrzygniecie?doTekstu(s.rozstrzygniecie.cytat,s.rozstrzygniecie.cytat_w_tekscie):'')+'</div>':'')+
     ((s.orzecznictwo||[]).length?'<div class="st-orz"><span class="st-et">Powołane orzecznictwo</span><p>'+s.orzecznictwo.map(function(x){ var oid=PO_SYG[kluczArt(x.sygnatura)];
       return (oid&&oid!==o.id?'<a href="'+esc(adres({o:oid, t:''}))+'">'+esc(x.sygnatura)+'</a>':esc(x.sygnatura))+' <span class="info">('+esc(x.rola)+')</span>'; }).join(', ')+'</p></div>':'')+
@@ -2085,7 +2085,7 @@ function elemTeza(o,t){
   var nr=ORZ[t.orzeczenie].tezy.indexOf(t.id)+1, k=(ORZ[t.orzeczenie].kandydaci||[]).filter(function(x){ return x.id===t.id; })[0], oc=ocena(t.id), wlasna=t.orzeczenie===o.id;
   var h='<p class="el-wroc"><button class="link-btn" data-zak-p="tezy">← wszystkie tezy</button></p>'+
     zrModel('<h3 class="el-h">Teza '+nr+(wlasna?'':' · '+esc(ORZ[t.orzeczenie].sygnatura))+'</h3>'+(t.temat_llm?'<p class="t-tem">'+esc(t.temat_llm)+'</p>':'')+
-      '<p class="t-tekst">'+esc(t.tekst)+'</p>'+(wlasna?'<button class="w-tekscie" data-skocz="'+t.id+'">↗ w tekście</button>':'')+
+      '<p class="t-tekst">'+tagujNapis(t.tekst,t.orzeczenie)+'</p>'+(wlasna?'<button class="w-tekscie" data-skocz="'+t.id+'">↗ w tekście</button>':'')+
       (t.przepisy.length?'<div class="tagi">'+t.przepisy.map(function(p){ return tagPrz(p,o.id); }).join('')+'</div>':'')+
       (k?'<details class="dlaczego" open><summary>Dlaczego to teza? (walidator)</summary><p>'+(k.walidator?esc(k.walidator):'<span class="info">Brak uzasadnienia walidatora.</span>')+'</p>'+wektorHTML(k.wektor)+'</details>':''),
       'teza wydobyta i potwierdzona przez model')+
@@ -2166,6 +2166,22 @@ function tagujTekst(dok,o){
   });
   return licz;
 }
+/* to samo dla tekstu tworzonego przez stronę (treść tezy, struktura sprawy): tekst -> HTML z klikalnymi tagami */
+function tagujNapis(txt,oid){
+  txt=String(txt==null?'':txt); var traf=[], m;
+  ART_RE.lastIndex=0; while((m=ART_RE.exec(txt))) traf.push({a:m.index, b:m.index+m[0].length, tag:'art|'+kluczTagArt(m[1],m[2],m[4]), kl:'tg-art'});
+  SYG_RE.lastIndex=0; while((m=SYG_RE.exec(txt))){ var x=PO_SYG[kluczArt(m[1])], sid=SAOS_SYG[kluczArt(m[1])]; if(x===oid) continue;
+    traf.push({a:m.index, b:m.index+m[0].length, tag:x?'orz|'+x:'syg|'+m[1]+'|'+(sid||''), kl:x?'tg-orz':'tg-syg'}); }
+  traf.sort(function(a,b){ return a.a-b.a; });
+  var out='', p=0; traf.forEach(function(t){ if(t.a<p) return; out+=esc(txt.slice(p,t.a))+'<a class="tg '+t.kl+'" href="#" role="button" data-tag="'+esc(t.tag)+'">'+esc(txt.slice(t.a,t.b))+'</a>'; p=t.b; });
+  return out+esc(txt.slice(p));
+}
+/* kliknięcie tagu w panelu albo etykiety przepisu przy tezie -> zakładka Element (Ctrl/środkowy przycisk: nowe okno artykułu) */
+document.getElementById('pn-tresc').addEventListener('click',function(e){
+  if(!e.target.closest) return;
+  var g=e.target.closest('[data-tag]'); if(g){ e.preventDefault(); klikTagu(g.dataset.tag); return; }
+  var l=e.target.closest('a.tag.law'); if(l && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button===0){ e.preventDefault(); otworzElement({typ:'art', id:artykul(l.textContent)}); }
+});
 function klikTagu(t){
   var x=t.split('|');
   if(x[0]==='art') otworzElement({typ:'art', id:artykul(x.slice(1).join('|'))});

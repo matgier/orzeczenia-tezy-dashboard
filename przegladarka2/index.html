@@ -596,6 +596,22 @@ a.tg-syg{text-decoration-color:var(--ink-faint)}
 .tryb-mini{display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; margin-right:6px}
 .tryb-mini button{border:0; background:var(--surface-2); padding:4px 10px; font-weight:700; font-size:.8rem; cursor:pointer; color:var(--ink-dim)}
 .tryb-mini button[aria-checked="true"]{background:var(--accent); color:#fff}
+
+/* ---------- uproszczony interfejs (wersja 2) ---------- */
+.pomoc-ik{width:34px; justify-content:center; font-size:1rem; padding:6px 0}
+.pod-info{margin-top:6px}
+.pod-info details>summary{font-weight:400; font-size:.8rem; padding:0; color:var(--ink-dim)}
+.pod-info details>summary b,.pod-info summary{font-weight:700}
+.opcje{padding-top:10px; border-top:1px dashed var(--line)}
+.opcje .filtry{flex-basis:100%; border-top:0; margin-top:6px; padding-top:0}
+.szukaj-pasek .opcje[hidden]{display:none!important}
+.legenda-start{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px}
+.ls-jedna{margin:0; font-size:.8rem; color:var(--ink-dim); display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center}
+.ls-kr{display:inline-block; width:14px; height:12px; padding:0; border-radius:2px}
+.orz-nawig{flex-wrap:wrap}
+.orz-nawig .sciezka{flex:1 1 auto; justify-content:center}
+.pn-gora{padding-top:8px}
+.pn-zak{margin-right:40px}
 </style>
 </head>
 <body>
@@ -603,7 +619,7 @@ a.tg-syg{text-decoration-color:var(--ink-faint)}
 <header class="top"><div class="wrap gora-pasek">
   <a class="brand" href="#" id="brand"><b>Wyszukiwarka orzeczeń z tezami</b><span id="podtytul"></span></a>
   <div class="gora-przyciski">
-    <button class="przycisk" id="pomoc-otworz" title="Objaśnienia oznaczeń, kolorów i kolejności wyników">Objaśnienia oznaczeń</button>
+    <button class="przycisk pomoc-ik" id="pomoc-otworz" title="Objaśnienia oznaczeń, kolorów i kolejności wyników" aria-label="Objaśnienia oznaczeń">?</button>
     <button class="przycisk" id="teczka-otworz" title="Wybrane orzeczenia i tezy do zestawienia – eksport do Worda lub PDF">Teczka sprawy <b id="teczka-licznik">0</b></button>
     <button class="przycisk" id="walidacja-otworz" title="Twoje oceny tez i tezy dopisane ręcznie – zapis i eksport">Zbiór walidacyjny <b id="walidacja-licznik">0</b></button>
   </div>
@@ -623,8 +639,10 @@ a.tg-syg{text-decoration-color:var(--ink-faint)}
       <input type="search" id="q" aria-label="Zapytanie">
       <textarea id="q-opis" rows="3" aria-label="Opis sytuacji" hidden></textarea>
       <button class="przycisk glowny" type="submit" id="szukaj-btn">Szukaj</button>
+      <button class="przycisk" type="button" id="opcje-btn" aria-expanded="false" aria-controls="opcje">Opcje <b id="opcje-ile"></b></button>
     </form>
-    <div class="opcje">
+    <div class="info pod-info" id="pod-info"></div>
+    <div class="opcje" id="opcje" hidden>
       <span class="gdzie" id="gdzie" role="radiogroup" aria-label="Gdzie szukać">Szukaj w:
         <label><input type="radio" name="gdzie" value="tezy" checked> tezach</label>
         <label><input type="radio" name="gdzie" value="tekst"> pełnym tekście orzeczeń</label></span>
@@ -644,10 +662,9 @@ a.tg-syg{text-decoration-color:var(--ink-faint)}
           <option value="data">Najnowsze</option>
         </select>
       </label>
-      <button class="przycisk" type="button" id="filtry-btn" aria-expanded="false" aria-controls="filtry">Filtry <b id="filtry-ile"></b></button>
-      <span class="info" id="pod-info"></span>
+      <span id="filtry-ile" hidden></span>
+      <div class="filtry" id="filtry"></div>
     </div>
-    <div class="filtry" id="filtry" hidden></div>
     <div class="wybor" id="wybor" hidden></div>
   </section>
 
@@ -673,10 +690,6 @@ a.tg-syg{text-decoration-color:var(--ink-faint)}
     <aside class="panel-kol" id="panel" aria-label="Panel orzeczenia" hidden>
       <div class="pn-gora">
         <button class="przycisk maly pn-zamknij" id="pn-zamknij" aria-label="Zamknij panel" title="Zamknij panel">✕</button>
-        <div class="pn-tryb" role="radiogroup" aria-label="Tryb panelu">
-          <button data-trybp="przegladanie" role="radio">Przeglądanie</button>
-          <button data-trybp="praca" role="radio">Praca</button>
-        </div>
         <nav class="pn-zak" role="tablist" aria-label="Zakładki panelu">
           <button role="tab" data-zak="tezy">Tezy</button>
           <button role="tab" data-zak="element">Element</button>
@@ -1069,7 +1082,7 @@ function filtryUI(){
   document.getElementById('f-ztezami').onchange=function(e){ F.zTezami=e.target.checked; rysujListe(); };
   document.getElementById('f-wyczysc').onclick=function(){ F={sad:'', typ:'', od:'', do:'', sedzia:'', haslo:'', zTezami:true}; filtryUI(); rysujListe(); };
   var ile=['sad','typ','od','do','sedzia','haslo'].filter(function(k){ return F[k]; }).length+(F.zTezami?0:1);
-  document.getElementById('filtry-ile').textContent=ile||'';
+  document.getElementById('filtry-ile').textContent=ile||''; liczOpcje();
 }
 /* klik w tezę na karcie: orzeczenie otwiera się od razu na tej tezie (podświetlonej w tekście) */
 document.getElementById('lista').addEventListener('click',function(e){
@@ -1079,7 +1092,10 @@ document.getElementById('lista').addEventListener('click',function(e){
   var p=e.target.closest('.k-teza[data-t]');
   if(p){ e.preventDefault(); idz({o:TEZ[p.dataset.t].orzeczenie, t:p.dataset.t}); return; }
   var k=e.target.closest('[data-href]'); if(k && !(window.getSelection&&String(window.getSelection()).length)) location.hash=k.dataset.href; });
-document.getElementById('filtry-btn').onclick=function(){ var b=document.getElementById('filtry'); b.hidden=!b.hidden; this.setAttribute('aria-expanded',String(!b.hidden)); };
+document.getElementById('opcje-btn').onclick=function(){ var b=document.getElementById('opcje'); b.hidden=!b.hidden; this.setAttribute('aria-expanded',String(!b.hidden)); };
+/* liczba ustawień innych niż domyślne -- na przycisku „Opcje” */
+function liczOpcje(){ var n=(S.gdzie==='tekst'?1:0)+(S.pod&&S.pod!=='bm25'?1:0)+(S.sort&&S.sort!=='wynik'?1:0)+(+document.getElementById('filtry-ile').textContent||0);
+  document.getElementById('opcje-ile').textContent=n||''; }
 
 /* ---------- pasek: tryb, pole, podobieństwo ---------- */
 function ustawPasek(){
@@ -1096,7 +1112,8 @@ function ustawPasek(){
   document.querySelectorAll('[name=gdzie]').forEach(function(r){ r.checked=(r.value==='tekst')===pt; });
   if(S.tryb==='zapytanie') (q.placeholder=pt?'Słowa albo fraza w cudzysłowie z treści orzeczeń, np. „rażąco niska cena” albo przeludnienie 3 m2':TRYBY.zapytanie.ph);
   [].forEach.call(pod.options,function(op){ op.disabled=op.value!=='bm25' && !SERWER; });
-  document.getElementById('pod-info').innerHTML=TRYBY[S.tryb].pod && !SERWER ? '<b>Dostępne jest wyłącznie wyszukiwanie według słów (BM25).</b> '+(POWOD||'Serwer wyszukiwarki jest niedostępny.') : '';
+  document.getElementById('pod-info').innerHTML=TRYBY[S.tryb].pod && !SERWER ? '<details><summary>Dostępne jest wyłącznie wyszukiwanie według słów (BM25).</summary>'+(POWOD||'Serwer wyszukiwarki jest niedostępny.')+'</details>' : '';
+  liczOpcje();
   var so=document.getElementById('sortowanie'); so.value=S.sort;
   so.options[0].disabled=so.options[1].disabled=!(TRYBY[S.tryb].pod && S.q);
   if(so.options[so.selectedIndex].disabled) so.value='znaczenie';
@@ -1175,7 +1192,7 @@ function posortowane(w){
 /* tezy pokazane na karcie: trafione przez wyszukiwanie, a bez wyszukiwania -- najczęściej powtarzane */
 function tezyKarty(x){
   var t=x.trafione.length?x.trafione:x.o.tezy.slice().sort(function(a,b){ return TEZ[b].takze.length-TEZ[a].takze.length; });
-  return t.slice(0,2);
+  return t.slice(0,1);
 }
 function podswietl(txt,q){
   txt=String(txt==null?'':txt); var qt=tokeny(q||'');
@@ -1215,14 +1232,15 @@ function faktyHTML(o,q){
 }
 function kartaOrz(x,zap){
   var o=x.o, pt=S.tryb==='zapytanie'&&S.gdzie==='tekst'&&!S.rel;
-  return '<li><div class="karta'+(S.o===o.id?' akt':'')+'" data-href="'+esc(adres({o:o.id, t:''}))+'">'+
+  var dl=dlaczego(x,zap).replace(/<[^>]+>/g,'');
+  return '<li><div class="karta'+(S.o===o.id?' akt':'')+'" data-href="'+esc(adres({o:o.id, t:''}))+'" title="Dlaczego tutaj: '+esc(dl)+'">'+
     '<div class="k-gora"><a class="syg" href="'+esc(adres({o:o.id, t:''}))+'">'+esc(o.sygnatura)+'</a>'+(x.rel!=null&&zap?'<span class="traf" title="trafność względem zapytania"><i style="width:'+Math.round(100*x.rel)+'%"></i></span>':'')+(x.etykieta?'<span class="odz">'+esc(x.etykieta)+'</span>':'')+'</div>'+
     '<div class="k-meta">'+esc(typOrz(o))+' · '+esc(o.sad||'')+(o.data?' · '+data(o.data):'')+'</div>'+odznakiOrz(o,false)+
-    '<p class="k-dlaczego"><span>Dlaczego tutaj:</span> '+dlaczego(x,zap)+'</p>'+
+
     (S.tryb==='sytuacja'&&!S.rel&&S.q?faktyHTML(o,S.q):'')+
-    (pt?(x.fragmenty||[]).map(function(f){ return '<p class="k-frag" title="Fragment tekstu orzeczenia z trafieniem">'+podswietl(f,S.q.replace(/[„"“”]/g,' '))+'</p>'; }).join(''):'')+
+    (pt?(x.fragmenty||[]).slice(0,1).map(function(f){ return '<p class="k-frag" title="Fragment tekstu orzeczenia z trafieniem">'+podswietl(f,S.q.replace(/[„"“”]/g,' '))+'</p>'; }).join(''):'')+
     (pt?'':tezyKarty(x).map(function(tid){ return '<p class="k-teza" data-t="'+tid+'" title="Otwórz orzeczenie na tej tezie">'+podswietl(krotko(TEZ[tid].tekst,230),S.tryb==='zapytanie'&&!S.rel?S.q:'')+'</p>'; }).join(''))+
-    (!pt&&x.trafione.length>2?'<p class="k-wiecej">+ '+(x.trafione.length-2)+' '+odm(x.trafione.length-2,'teza','tezy','tez')+'</p>':'')+
+    (!pt&&x.trafione.length>1?'<p class="k-wiecej">+ '+(x.trafione.length-1)+' '+odm(x.trafione.length-1,'teza','tezy','tez')+'</p>':'')+
     '</div></li>';
 }
 function rysujListe(){
@@ -1424,7 +1442,7 @@ function pokazOrz(id,tid){
     var dok=document.getElementById('dok'); dok.innerHTML=o.html||'<p class="info">Brak tekstu orzeczenia.</p>';
     var zn=podswietlTezy(dok,o), ntraf=S.gdzie==='tekst'&&S.q?podswietlSzukane(dok,S.q):0;
     podswietlNotatki(dok,o); var tagi=tagujTekst(dok,o);
-    document.getElementById('dok-info').innerHTML=('Tekst orzeczenia według '+(o.saos_id?'SAOS':'arkusza źródłowego')+'. Podświetlenia to tezy wskazane przez model ('+zn+' z '+o.tezy.length+' odnalezionych w tekście; numer = numer tezy). Klikalne: '+tagi.art+' '+odm(tagi.art,'artykuł','artykuły','artykułów')+' i '+tagi.orz+' '+odm(tagi.orz,'sygnatura','sygnatury','sygnatur')+' (oraz odnośniki z SAOS).'+(PN.tryb==='praca'?' Zaznacz fragment myszą, aby oznaczyć tezę lub dodać notatkę.':''))+
+    document.getElementById('dok-info').innerHTML=('Podświetlenia: tezy wskazane przez model ('+zn+' z '+o.tezy.length+'). Przepisy i sygnatury podkreślone kropkami są klikalne.'+(PN.tryb==='praca'?' Zaznacz fragment, aby oznaczyć tezę lub dodać notatkę.':''))+
       (S.gdzie==='tekst'&&S.q?'<span class="traf-nav">'+(ntraf? 'Trafienia „'+esc(krotko(S.q.replace(/[„"“”]/g,''),40))+'”: <button class="przycisk maly" id="tr-pop" aria-label="Poprzednie trafienie">‹</button> <b id="tr-ktore">1 z '+ntraf+'</b> <button class="przycisk maly" id="tr-nast" aria-label="Następne trafienie">›</button>':'Szukanych słów nie ma w tekście (trafienie w metadanych).')+'</span>':'');
     if(ntraf){ document.getElementById('tr-pop').onclick=function(){ krokTrafienia(-1); }; document.getElementById('tr-nast').onclick=function(){ krokTrafienia(1); }; NR_TRAF=-1; if(!tid) setTimeout(function(){ krokTrafienia(1); },30); }
     document.getElementById('do-listy').onclick=function(){ idz({o:'', t:''}); };
@@ -1445,7 +1463,7 @@ function rysujTezy(o){
       '<div class="t-krok"><button class="przycisk maly" id="t-pop" title="Poprzednia teza (klawisz ←)" aria-label="Poprzednia teza">‹</button><span id="t-ktora"></span><button class="przycisk maly" id="t-nast" title="Następna teza (klawisz →)" aria-label="Następna teza">›</button></div>'+
       '<div class="t-spis" aria-label="Spis tez">'+wsz.map(function(x,i){ var oc=ocena(x), moja=i>=o.tezy.length;
         return '<button data-skocz="'+x+'" class="'+(moja?'moja':TEZ[x].takze.length?'pw':'')+(oc?' oc-'+oc.decyzja:'')+'" title="'+esc(krotko(moja?'Twoja teza':TEZ[x].tekst,140))+'">'+(moja?'+'+(i-o.tezy.length+1):i+1)+'</button>'; }).join('')+'</div>'+
-      '<p class="info t-klaw">Klawisze: ← → tezy · P / N orzeczenia w wynikach · W wróć</p>':'')+'</div>'+(o.tezy.length?'<ol class="tezy">'+o.tezy.map(function(tid,i){ return tezaHTML(o,tid,i); }).join('')+'</ol>':'<p class="info">Model nie wydobył z tego orzeczenia tez albo walidator odrzucił wszystkie kandydatury. Możesz zaznaczyć tezę w tekście.</p>')+mojeHTML(o);
+      '':'')+'</div>'+(o.tezy.length?'<ol class="tezy">'+o.tezy.map(function(tid,i){ return tezaHTML(o,tid,i); }).join('')+'</ol>':'<p class="info">Model nie wydobył z tego orzeczenia tez albo walidator odrzucił wszystkie kandydatury. Możesz zaznaczyć tezę w tekście.</p>')+mojeHTML(o);
   kol.querySelectorAll('[data-skocz]').forEach(function(b){ b.onclick=function(){ aktywuj(b.dataset.skocz,'tekst'); }; });
   kol.querySelectorAll('[data-elem]').forEach(function(b){ b.onclick=function(){ var x=b.dataset.elem.split('|'); otworzElement({typ:x[0], id:x[1]}); }; });
   kol.querySelectorAll('.teza').forEach(function(li){ li.querySelectorAll('details').forEach(function(d,k){ if(otwarte[li.dataset.t+'|'+k]) d.open=true; }); });
@@ -1868,7 +1886,8 @@ document.getElementById('pm-zamknij').onclick=function(){ zamknijDlg('pomoc'); }
 (function(){ var widziana=false; try{ widziana=!!localStorage.getItem(KLUCZ_LEG); }catch(e){}
   if(widziana) return;
   var b=document.getElementById('legenda-start'); b.hidden=false;
-  b.innerHTML='<div class="ls-gl"><b>Objaśnienia oznaczeń</b><button class="przycisk maly" id="ls-ok">Zamknij objaśnienia</button></div>'+legendaHTML();
+  b.innerHTML='<p class="ls-jedna"><span class="ls-kr zr-zrodlo"></span>treść orzeczenia <span class="ls-kr zr-model"></span>opracowanie modelu <span class="ls-kr zr-wyl"></span>wyliczone · <button class="link-btn" id="ls-wiecej">pełne objaśnienia (?)</button></p><button class="przycisk maly" id="ls-ok" aria-label="Zamknij">✕</button>';
+  document.getElementById('ls-wiecej').onclick=function(){ document.getElementById('pomoc-otworz').click(); };
   document.getElementById('ls-ok').onclick=function(){ b.hidden=true; try{ localStorage.setItem(KLUCZ_LEG,'1'); }catch(e){} };
 })();
 
@@ -2083,12 +2102,12 @@ document.getElementById('pn-zamknij').onclick=zamknijPanel;
 function nawigacjaHTML(id){
   var o=ORZ[id]; if(!o) return sciezkaHTML()+wynikiHTML(id);
   var akt=function(z){ return PN.otwarty&&PN.zak===z?' aria-pressed="true"':' aria-pressed="false"'; };
-  return sciezkaHTML()+'<div class="pn-skroty" role="group" aria-label="Tryb i panel">'+
+  return '<div class="pn-skroty" role="group" aria-label="Tryb i panel">'+
     '<span class="tryb-mini" role="radiogroup" aria-label="Tryb"><button data-trybp-mini="przegladanie" aria-checked="'+(PN.tryb!=='praca')+'">Przeglądanie</button><button data-trybp-mini="praca" aria-checked="'+(PN.tryb==='praca')+'">Praca</button></span>'+
     '<span class="info">Panel:</span>'+
     '<button class="przycisk maly" data-otworz-zak="tezy"'+akt('tezy')+'>Tezy ('+o.tezy.length+')</button>'+
     '<button class="przycisk maly" data-otworz-zak="struktura"'+akt('struktura')+'>Struktura sprawy</button>'+
-    '<button class="przycisk maly tylko-praca" data-otworz-zak="notatki"'+akt('notatki')+'>Notatki'+(maNotatki(id)?' •':'')+'</button></div>'+wynikiHTML(id);
+    '<button class="przycisk maly tylko-praca" data-otworz-zak="notatki"'+akt('notatki')+'>Notatki'+(maNotatki(id)?' •':'')+'</button></div>'+sciezkaHTML()+wynikiHTML(id);
 }
 function odswiezNawigacje(){ var nw=document.getElementById('orz-nawig'); if(nw && S.o) nw.innerHTML=nawigacjaHTML(S.o); }
 document.getElementById('orzeczenie').addEventListener('click',function(e){

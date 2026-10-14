@@ -24,3 +24,9 @@ Generowana przez `aplikacja/zbuduj_dane.py`.
 `przegladarka2/index.html` – środek strony pokazuje wyłącznie treść orzeczenia, a opracowanie modelu (tezy, struktura sprawy,
 tematy) jest w prawym panelu z etykietą pochodzenia i odnośnikiem do frazy w orzeczeniu. Panel ma tryb przeglądania i tryb
 pracy (oceny, notatki, teczka sprawy). Artykuły i sygnatury w treści orzeczenia są klikalne.
+
+## Graf tez
+
+`graf/index.html` – sam graf tez bez wyszukiwarki: orzeczenia i tezy, tezy podobne scalone w jeden węzeł, powtórzenia tez
+między orzeczeniami, sieć cytowań SAOS i przepisy; przeglądanie według tematu i przepisu. Kliknięcie orzeczenia lub tezy
+prowadzi do wyszukiwarki (wersja 1).

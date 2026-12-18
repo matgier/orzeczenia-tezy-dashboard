@@ -30,3 +30,12 @@ pracy (oceny, notatki, teczka sprawy). Artykuły i sygnatury w treści orzeczeni
 `graf/index.html` – sam graf tez bez wyszukiwarki: orzeczenia i tezy, tezy podobne scalone w jeden węzeł, powtórzenia tez
 między orzeczeniami, sieć cytowań SAOS i przepisy; przeglądanie według tematu i przepisu. Kliknięcie orzeczenia lub tezy
 prowadzi do wyszukiwarki (wersja 1).
+
+## Wyniki mojego potoku – orzeczenia arkusza walidacyjnego
+
+`potok/przegladarka/` (wersja 1), `potok/przegladarka2/` (wersja 2) i `potok/graf/` – ta sama przeglądarka z wynikami
+mojego potoku dla 31 orzeczeń arkusza walidacyjnego: ekstrakcja Gemmą 4 31B, walidacja agentem E2_przepisy (z narzędziami
+do przepisów) i korekta bankiem tez arkusza (bge-reranker-v2-m3). Przy tezie – uzasadnienie walidatora i ocena prawników
+odpowiadającej tezy LexAI z arkusza; pod tezami – tezy odrzucone z powodem. Temat orzeczenia (filtr w grafie) = rodzaj sądu
+lub organu. Treść orzeczeń: z bazy, a gdy orzeczenia w bazie nie ma – z arkusza.
+Generowana przez `aplikacja/z_potoku.py` i `aplikacja/zbuduj_dane.py --graf output/potok_wyniki/graph_data.json`.
